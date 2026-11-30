@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Amazon: la app se actualiza solo por la tienda de Amazon; fuera el instalador propio -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <application>
+        <provider android:name=".ApkProvider" android:authorities="ao.patron.domino.apk" tools:node="remove" />
+    </application>
+</manifest>

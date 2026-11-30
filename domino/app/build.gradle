@@ -8,7 +8,7 @@ android {
         minSdk 21
         targetSdk 36
         versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
-        versionName '3.10.14'
+        versionName '3.10.15'
     }
     signingConfigs {
         release {
@@ -24,6 +24,11 @@ android {
             signingConfig signingConfigs.release
         }
     }
+    flavorDimensions 'tienda'
+    productFlavors {
+        normal { dimension 'tienda' }       // GitHub y LG: cobro propio y se actualiza sola
+        amazon { dimension 'tienda' }       // Amazon Appstore (Fire TV): cobro de Amazon, se actualiza por Amazon
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -34,4 +39,5 @@ android {
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+    amazonImplementation 'com.amazon.device:amazon-appstore-sdk:3.0.9'
 }

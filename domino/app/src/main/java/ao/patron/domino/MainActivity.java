@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
     private volatile Socket ctrl;
     private volatile OutputStream ctrlOut;
     private volatile int ctrlGen = 0;
+    private volatile String tiendaEstado = null;   // último estado de compra de Amazon (P / M / N)
 
     @Override
     protected void onCreate(Bundle b) {
@@ -120,13 +121,14 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         web.addJavascriptInterface(new Puente(), "KikoApp");
+        Tienda.iniciar(this, st -> { tiendaEstado = st; js("window.kikoAmz&&kikoAmz('" + st + "')"); });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
             }
             @Override
-            public void onPageFinished(WebView v, String url) { notifyNet(); buscarActualizacion(); }
+            public void onPageFinished(WebView v, String url) { notifyNet(); if (Tienda.AMAZON) { if (tiendaEstado != null) js("window.kikoAmz&&kikoAmz('" + tiendaEstado + "')"); } else buscarActualizacion(); }
         });
         setContentView(web);
         pantallaCompleta();
@@ -595,6 +597,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isTV() { return tv; }
 
+        // tienda donde se instaló: "amazon" (cobra Amazon) o "" (cobro propio)
+        @JavascriptInterface
+        public String tienda() { return Tienda.AMAZON ? "amazon" : ""; }
+        @JavascriptInterface
+        public void amzBuy(String plan) { runOnUiThread(() -> Tienda.comprar(plan)); }
+
         // idioma elegido en el juego (es / en / pt) para los avisos de Android
         @JavascriptInterface
         public void setLang(String l) { try { prefs().edit().putString("lang", l == null ? "" : l).apply(); } catch (Exception ignored) { } }
@@ -889,7 +897,7 @@ public class MainActivity extends Activity {
     protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); if (web != null) web.onResume(); pantallaCompleta();
+    protected void onResume() { super.onResume(); if (Tienda.AMAZON && tiendaEstado != null) Tienda.refrescar(); if (web != null) web.onResume(); pantallaCompleta();
         if (esperaPermiso && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) { esperaPermiso = false; instalar(); }
         else if (!esperaPermiso && web != null && web.getProgress() >= 100) buscarActualizacion(); }
 

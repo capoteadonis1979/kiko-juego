@@ -38,12 +38,13 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          gradle -p domino :app:assembleRelease 2>&1 | tee build.log || { grep -E "error:|e: |What went wrong|^\* What|Execution failed|> " build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          gradle -p domino :app:assembleNormalRelease :app:assembleAmazonRelease 2>&1 | tee build.log || { grep -E "error:|e: |What went wrong|^\* What|Execution failed|> " build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
 
       - name: Renombrar
         run: |
           mkdir -p salida
-          cp domino/app/build/outputs/apk/release/app-release.apk salida/DominoCubano.apk
+          cp domino/app/build/outputs/apk/normal/release/app-normal-release.apk salida/DominoCubano.apk
+          mkdir -p amazon && cp domino/app/build/outputs/apk/amazon/release/app-amazon-release.apk amazon/DominoCubano_Amazon.apk
           grep -o "versionName '[^']*'" domino/app/build.gradle | cut -d"'" -f2 > salida/version.txt
           cat salida/version.txt
 
@@ -51,6 +52,11 @@ jobs:
         with:
           name: domino
           path: salida/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: domino-amazon
+          path: amazon/*
 
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
