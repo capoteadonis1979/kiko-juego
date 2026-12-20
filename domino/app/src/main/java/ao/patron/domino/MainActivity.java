@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         UiModeManager um = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
         tv = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+        musicaIncluida();
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -253,6 +254,22 @@ public class MainActivity extends Activity {
     private static final String MUS_URL = "https://github.com/capoteadonis1979/kiko-juego/releases/download/musica/";
     private volatile boolean bajandoMusica = false;
     private File musicDir() { File d = new File(getFilesDir(), "music"); d.mkdirs(); return d; }
+    // canciones que vienen dentro del APK: se copian a la carpeta de música para que suenen sin bajar nada
+    private void musicaIncluida() {
+        try {
+            String[] fs = getAssets().list("music");
+            if (fs == null) return;
+            for (String n : fs) {
+                if (!n.endsWith(".mp3")) continue;
+                File f = new File(musicDir(), n); if (f.exists() && f.length() > 100000) continue;
+                File tmp = new File(musicDir(), n + ".part");
+                try (InputStream in = getAssets().open("music/" + n); FileOutputStream out = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[65536]; int k; while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
+                }
+                if (!tmp.renameTo(f)) tmp.delete();
+            }
+        } catch (Exception ignored) {}
+    }
     private String cancionesListas() {
         StringBuilder sb = new StringBuilder(); File[] fs = musicDir().listFiles();
         if (fs != null) for (File f : fs) if (f.getName().endsWith(".mp3") && f.length() > 100000) { if (sb.length() > 0) sb.append(','); sb.append(f.getName()); }
