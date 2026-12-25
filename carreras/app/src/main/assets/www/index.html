@@ -208,7 +208,7 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 <script src="qr.js"></script>
 <script>
 (()=>{
-const VERSION='v1.2.1';
+const VERSION='v1.3.0';
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2;
 $('ver').textContent=VERSION;
 const APP=window.KikoApp||null, WEB=!APP;
@@ -314,6 +314,7 @@ function step(h){
     if(c.sl&&!off&&Math.random()<h*(12+c.slip*.16)) add(c.x-cb*19+(Math.random()-.5)*16,c.y-sb*19+(Math.random()-.5)*16,c.vx*.12,c.vy*.12,.7,6+c.slip*.035,'#e4e8ec');
     c.x+=c.vx*h; c.y+=c.vy*h;
     if(off&&Math.abs(vf)>60&&Math.random()<h*26) add(c.x-ca*18,c.y-sa*18,(Math.random()-.5)*30,(Math.random()-.5)*30,.5,6,TH[T.th].dust);
+    if(!isFinite(c.x+c.y+c.a+c.vx+c.vy+c.w)){ const r=T.S[(((c.p|0)%T.N)+T.N)%T.N]; Object.assign(c,{x:r.x,y:r.y,a:r.a,vx:0,vy:0,vf:0,w:0,slip:0,sl:false,px:null}); }
     wall(c,h);
     // avance por la pista
     const q=near(c.x,c.y,c.p,14,22); if(q.d<T.lim+8){ c.p=q.i; c.lost=0; } else if((c.lost+=h)>1){ const r=T.S[((c.p%T.N)+T.N)%T.N]; c.x=r.x; c.y=r.y; c.a=r.a; c.w=0; c.vx=c.vy=c.vf=0; c.lost=0; c.safe=1.5; }
@@ -333,7 +334,7 @@ function step(h){
   if(cars.length&&(endT<0||cars.every(c=>c.done||(P[c.slot].id==null&&!P[c.slot].bot)&&order.length))){ if(!overT) overT=1.2; }
   if(overT>0&&(overT-=h)<=0){ overT=0; over(o); }
 }
-let overT=0, lastEnd=-1, lastBeep=9;
+let pauseBy=null, alone=0, overT=0, lastEnd=-1, lastBeep=9;
 function finish(c){ c.done=clock; order.push(c.slot); if(order.length===1){ SND.win(); endT=30; lastEnd=-1; } else SND.lap(); hud(c.slot); cast(c.slot,'fin'); }
 function wall(c){ const L=T.lim-11; let q=near(c.x,c.y,c.p,14,22); if(q.d<=L) return; const g=near(c.x,c.y); if(g.d<=L) return; if(g.d<q.d) q=g;
   const s=T.S[((q.i%T.N)+T.N)%T.N], nx=(c.x-s.x)/q.d, ny=(c.y-s.y)/q.d; c.x=s.x+nx*L; c.y=s.y+ny*L; const vn=c.vx*nx+c.vy*ny;
@@ -450,9 +451,9 @@ window.kikoKey=(k,down)=>{ if(!down) return; if(k==='a'||k==='start') k='ok'; do
 let askB=null;
 function askExit(){ askB=focusEl; $('ask').hidden=false; setFocus($('a-no')); }
 $('a-no').onclick=()=>{ $('ask').hidden=true; if(askB&&btns().includes(askB)) setFocus(askB); else if(layer()) defFocus(); };
-$('a-yes').onclick=()=>{ $('ask').hidden=true; if(APP){ try{ if(isPH) APP.ctrlStop(); APP.exitApp(); }catch(_){} } else location.reload(); };
+$('a-yes').onclick=()=>{ $('ask').hidden=true; if(APP){ try{ APP.exitApp(); }catch(_){} if(isPH) setTimeout(()=>{ try{ APP.ctrlStop(); }catch(_){} },300); } else location.reload(); };
 window.kikoBack=()=>{ if(!$('ask').hidden){ $('a-no').click(); return true; }
-  if(isTV&&!isPH){ if(st==='race') pause(!paused); else if(st==='over') toSala(); else askExit(); return true; }
+  if(isTV&&!isPH){ if(st==='race'){ pauseBy=null; pause(!paused); } else if(st==='over') toSala(); else askExit(); return true; }
   if(isPH){ if(!$('phmenu').hidden) $('pm-go').click(); else if(!$('pad').hidden) $('p-menu').click(); else askExit(); return true; }
   askExit(); return true; };
 $('s-exit').onclick=$('tw-exit').onclick=$('m-exit').onclick=$('p-back').onclick=$('ps-exit').onclick=$('pm-exit').onclick=askExit;
@@ -476,7 +477,10 @@ function becomeTV(){ isTV=true; $('start').hidden=true; $('tv').hidden=false; fi
 window.kikoNet=(n,ip,ips)=>{ const L=String(ips||ip||''); $('tvip').textContent=L?'Dirección: '+L.split(',')[0]:'Conecta la TV a la Wi-Fi'; if(L&&L!==window._ips){ window._ips=L; $('qr').innerHTML=qrSVG(QRP+L); } };
 function qrSVG(t){ const q=qrcode(0,'M'); q.addData(t); q.make(); const n=q.getModuleCount(); let d=''; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d+='M'+(c+2)+' '+(r+2)+'h1v1h-1z'; return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`; }
 if(window.qrcode) $('qrd').innerHTML=qrSVG('https://github.com/capoteadonis1979/kiko-juego/releases/download/carreras/CarrerasTV.apk');
-window.kikoPeer=(id,on)=>{ if(on) return; const i=P.findIndex(p=>p&&p.id===id); if(i<0) return; P[i].id=null; P[i].s=P[i].g=0; if(st!=='race') P[i]=null; tvShow(); };
+window.kikoPeer=(id,on)=>{ if(on) return; const i=P.findIndex(p=>p&&p.id===id); if(i<0) return; P[i].id=null; P[i].s=P[i].g=0; if(st!=='race'){ P[i]=null; tvShow(); return; }
+  P[i].bot={top:250};                                   // su carro lo sigue la máquina; si el teléfono vuelve, lo recupera
+  if(paused&&pauseBy===id&&P.some(p=>p&&p.id!=null)) pause(false);      // el que pausó se fue: la carrera sigue
+  tvShow(); clearTimeout(alone); if(!P.some(p=>p&&p.id!=null)) alone=setTimeout(()=>{ if(st==='race'&&!P.some(p=>p&&p.id!=null)) toSala(); },8000); };   // no queda nadie: a la sala
 window.kikoMsg=(id,line)=>{ let o; try{ o=JSON.parse(line); }catch(_){ return; } onMsg(id,o); };
 function onMsg(id,o){
   let i=P.findIndex(p=>p&&p.id===id);
@@ -489,7 +493,7 @@ function onMsg(id,o){
   else if(o.t==='next'&&st==='over') startRace(trk+1);
   else if(o.t==='again'&&st==='over') startRace(trk);
   else if(o.t==='sala') toSala();
-  else if(o.t==='pause'&&st==='race') pause(!!o.v);
+  else if(o.t==='pause'&&st==='race'){ pauseBy=o.v?id:null; pause(!!o.v); }
 }
 
 /* ================= TELÉFONO: EL MANDO ================= */
@@ -523,10 +527,18 @@ const rail=id=>$(id).querySelector('.rail');
 function joySize(){ for(const id in J){ const e=$(id), w=e.clientWidth, h=e.clientHeight; if(w) e.style.setProperty('--jw',Math.min(w-16,h-(J[id].h?16:66))+'px'); } }
 function joySet(id,x,y){ const j=J[id], r=rail(id).getBoundingClientRect(), len=j.h?r.width:r.height, R=len*.29; let d=j.h?x-(r.left+r.width/2):(r.top+r.height/2)-y; d=clamp(d,-R,R); joyDraw(id,d,R); const n=d/R, a=Math.abs(n); j.v=a<.07?0:Math.sign(n)*(a-.07)/.93; push(); }
 function joyDraw(id,d){ rail(id).lastElementChild.style.transform=J[id].h?`translateX(${d}px)`:`translateY(${-d}px)`; }
-function inp(){ return [clamp(J.jl.v+((kbd&2)?1:0)-((kbd&1)?1:0),-1,1).toFixed(2),clamp(J.jr.v+((kbd&4)?1:0)-((kbd&8)?1:0),-1,1).toFixed(2)]; }
+function inp(){ return [clamp((J.jl.v||tilt)+((kbd&2)?1:0)-((kbd&1)?1:0),-1,1).toFixed(2),clamp(J.jr.v+((kbd&4)?1:0)-((kbd&8)?1:0),-1,1).toFixed(2)]; }
 function push(){ const v=inp(), k=v.join(), z=+v[0]===0||+v[1]===0; if(k===sent) return; const t=performance.now(); if(t-sentAt<22&&!z){ if(!dirty){ dirty=true; setTimeout(()=>{ dirty=false; push(); },23); } return; } sent=k; sentAt=t; toTV({t:'k',s:+v[0],g:+v[1]}); }
-function joyUp(id){ J[id].id=null; J[id].v=0; joyDraw(id,0); push(); }
-function release(){ kbd=0; for(const id in J) if(J[id].id!=null||J[id].v) joyUp(id); push(); }
+// VOLANTE: inclinar el teléfono a los lados también dobla. Si el dedo mueve el joystick, manda el joystick
+let tilt=0, roll=0;
+addEventListener('devicemotion',e=>{ const g=e.accelerationIncludingGravity; if(!isPH||!g||g.x==null) return;
+  if($('pad').hidden||!$('phmenu').hidden){ tilt=0; return; }
+  let an=0; try{ an=screen.orientation?screen.orientation.angle:window.orientation||0; }catch(_){} an*=Math.PI/180; const c=Math.cos(an), s=Math.sin(an);
+  let x=g.x*c-g.y*s; const y=g.x*s+g.y*c, m=Math.hypot(g.x,g.y,g.z)||9.8; if(y<-4) x=-x;
+  roll+=(-Math.asin(clamp(x/m,-1,1))*180/Math.PI-roll)*.5; const a=Math.abs(roll); tilt=a<5?0:Math.sign(roll)*Math.min(1,(a-5)/27);   // 5 grados de holgura; a 32 grados, volante a tope
+  if(J.jl.id==null){ const w=rail('jl').clientWidth; joyDraw('jl',tilt*w*.29); } push(); });
+function joyUp(id){ J[id].id=null; J[id].v=0; joyDraw(id,id==='jl'?tilt*rail(id).clientWidth*.29:0); push(); }
+function release(){ kbd=0; tilt=0; for(const id in J) if(J[id].id!=null||J[id].v) joyUp(id); push(); }
 function shoot(){ initAudio(); $('kf').classList.add('on'); setTimeout(()=>$('kf').classList.remove('on'),110); toTV({t:'f'}); vib(25); }
 for(const id in J){ const e=$(id); e.addEventListener('pointerdown',v=>{ v.preventDefault(); if(J[id].id!=null) return; initAudio(); J[id].id=v.pointerId; try{ e.setPointerCapture(v.pointerId); }catch(_){} joySet(id,v.clientX,v.clientY); });
   e.addEventListener('pointermove',v=>{ if(J[id].id===v.pointerId) joySet(id,v.clientX,v.clientY); }); for(const n of ['pointerup','pointercancel']) e.addEventListener(n,v=>{ if(J[id].id===v.pointerId) joyUp(id); }); }
@@ -567,7 +579,7 @@ function loop(ts){ requestAnimationFrame(loop); if(!isTV) return; const dt=Math.
     if(count>-.8){ const n=Math.ceil(count-.6); count-=dt; const b=$('big'); if(n!==lastBeep&&n>=0&&n<=3){ lastBeep=n; b.hidden=false; b.textContent=n||'¡YA!'; if(n) SND.beep(); else { SND.go(); count=0; } } if(count<=-.8) b.hidden=true; }
     if(count<=0){ acc+=dt; while(acc>=1/120&&st==='race'){ step(1/120); acc-=1/120; } }
     for(let i=parts.length-1;i>=0;i--){ const q=parts[i]; q.l-=dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.vx*=.96; q.vy*=.96; if(q.l<=0) parts.splice(i,1); } }
-  const go=st==='race'&&!paused&&count<=0; if(go) skids(); if(ts-engT>66){ engT=ts; engines(go); } draw(clamp(acc*120,0,1)); }
+  const go=st==='race'&&!paused&&count<=0; if(go) skids(); if(ts-engT>66){ engT=ts; try{ engines(go); }catch(_){} } draw(clamp(acc*120,0,1)); }
 requestAnimationFrame(loop);
 function pics(){ [...$('slots').children].forEach((d,i)=>carPic(d.firstChild,i)); sprites(); if(st!=='sala') paintBG(); $('phyou').dataset.i=''; if(PS) phShow(); }
 pics(); if(document.fonts&&document.fonts.load) document.fonts.load('700 14px Fredoka').then(pics).catch(()=>{});

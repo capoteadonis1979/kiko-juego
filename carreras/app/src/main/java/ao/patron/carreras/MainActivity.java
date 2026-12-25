@@ -330,6 +330,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isTV() { return tv; }
 
+        // SALIR: cierra el juego del todo
+        @JavascriptInterface
+        public void exitApp() { runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 21) finishAndRemoveTask(); else finish(); }); }
+
         // tele → un móvil
         @JavascriptInterface
         public void sendTo(int id, String line) {
@@ -480,7 +484,11 @@ public class MainActivity extends Activity {
         int c = e.getKeyCode();
         if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_ESCAPE) {
             if (e.getAction() == KeyEvent.ACTION_UP && web != null)
-                web.evaluateJavascript("window.kikoBack?kikoBack():false", v -> { if (!"true".equals(v)) finish(); });
+            {   // si el juego no contesta en 2 segundos (se trabó), ATRÁS lo cierra igual
+                final boolean[] ok = { false };
+                web.evaluateJavascript("window.kikoBack?kikoBack():false", v -> { ok[0] = true; if (!"true".equals(v)) finish(); });
+                web.postDelayed(() -> { if (!ok[0]) finish(); }, 2000);
+            }
             return true;
         }
         if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_BUTTON_A || c == KeyEvent.KEYCODE_BUTTON_START) {
