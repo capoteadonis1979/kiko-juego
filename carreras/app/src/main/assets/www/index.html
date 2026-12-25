@@ -48,13 +48,13 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 #hinfo{display:grid;place-items:center;font-size:calc(var(--u)*3.4);font-weight:600;background:rgba(12,17,23,.86);border-radius:calc(var(--u)*1.2);font-variant-numeric:tabular-nums;white-space:nowrap}
 #big{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:calc(var(--u)*30);color:#fff;text-shadow:0 calc(var(--u)*.6) calc(var(--u)*2) #000c;pointer-events:none}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2.6);background:rgba(8,12,17,.8)}
-#tvsala{background:var(--bg);gap:calc(var(--u)*2.4)}
-#tvsala h1{font-size:calc(var(--u)*8);line-height:1}
+#tvsala{background:var(--bg);gap:calc(var(--u)*2.1)}
+#tvsala h1{font-size:calc(var(--u)*7);line-height:1}
 #tv h2{font-size:calc(var(--u)*6.4);line-height:1.1}
-.top{display:flex;gap:calc(var(--u)*4);align-items:center}
-#qr{width:calc(var(--u)*34);height:calc(var(--u)*34);background:#fff;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*1);display:grid;place-items:center;color:#333;font-size:calc(var(--u)*3);text-align:center}
-#qr svg{width:100%;height:100%;display:block}
-.how{width:calc(var(--u)*52);display:flex;flex-direction:column;gap:calc(var(--u)*2);font-size:calc(var(--u)*3.2);line-height:1.3;color:#d5dee7}
+.top{display:flex;gap:calc(var(--u)*3);align-items:center}
+.qb{width:calc(var(--u)*46);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.7);font-size:calc(var(--u)*2.5);line-height:1.15;color:#d5dee7;white-space:nowrap}.qb b{font-weight:600;font-size:calc(var(--u)*3.1);color:#fff}
+.qr{width:calc(var(--u)*28);height:calc(var(--u)*28);background:#fff;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*.8);display:grid;place-items:center;color:#333;white-space:normal;text-align:center}
+.qr svg{width:100%;height:100%;display:block}
 #tvip{color:var(--amber);font-variant-numeric:tabular-nums}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.6)}
 .slot{width:calc(var(--u)*34);height:calc(var(--u)*16.2);border-radius:calc(var(--u)*1.6);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1);font-size:calc(var(--u)*3);font-weight:600;color:var(--muted)}
@@ -64,7 +64,7 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 #tv .trk{height:calc(var(--u)*24);padding:calc(var(--u)*1.2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-shadow:0 1px 3px #000a}
 .trk svg{display:block;width:100%;flex:1;min-height:0}
 .trk span{white-space:nowrap}
-#tvmsg{height:calc(var(--u)*3.6);font-size:calc(var(--u)*3);color:var(--muted);line-height:1.1}
+.tl{height:calc(var(--u)*3.6);font-size:calc(var(--u)*3);color:var(--muted);line-height:1.1}
 #res{display:grid;gap:calc(var(--u)*1.2);width:calc(var(--u)*84)}
 .rr{display:grid;grid-template-columns:calc(var(--u)*9) calc(var(--u)*9) 1fr auto;align-items:center;height:calc(var(--u)*8.4);background:var(--panel);border-radius:calc(var(--u)*1.4);overflow:hidden;font-size:calc(var(--u)*3.8);font-weight:600;padding-right:calc(var(--u)*3);font-variant-numeric:tabular-nums}
 .rr b{text-align:center}.rr i{align-self:stretch;display:grid;place-items:center;font-style:normal;margin-right:calc(var(--u)*2.4)}
@@ -149,11 +149,12 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
   <div id="tvsala" class="ov">
     <h1>CARRERAS TV</h1>
     <div class="top">
-      <div id="qr">Aquí sale el código QR</div>
-      <div class="how"><p>En cada teléfono abre Carreras TV, toca TELÉFONO · MANDO y escanea este código.</p><p>La TV y los teléfonos tienen que estar en la misma Wi-Fi.</p><p id="tvip">&nbsp;</p></div>
+      <div class="qb"><div class="qr" id="qrd"></div><b>1 · DESCARGAR EL JUEGO</b><span>con la cámara del teléfono</span></div>
+      <div class="qb"><div class="qr" id="qr">Aquí sale el código QR</div><b>2 · CONECTAR</b><span>desde el juego, en TELÉFONO · MANDO</span></div>
       <div class="slots" id="slots"></div>
     </div>
-    <p id="tvmsg">Elige una pista para empezar</p>
+    <p class="tl">La TV y los teléfonos tienen que estar en la misma Wi-Fi. <span id="tvip"></span></p>
+    <p id="tvmsg" class="tl">Elige una pista para empezar</p>
     <div class="tracks" id="tvtr"></div>
     <button id="tw-exit" class="b-red">SALIR</button>
   </div>
@@ -207,7 +208,7 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 <script src="qr.js"></script>
 <script>
 (()=>{
-const VERSION='v1.1.0';
+const VERSION='v1.2.0';
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2;
 $('ver').textContent=VERSION;
 const APP=window.KikoApp||null, WEB=!APP;
@@ -457,6 +458,7 @@ TRACKS.forEach((T,i)=>{ $('tvtr').append(trkBtn(T,i,()=>startRace(i))); $('phtr'
 function becomeTV(){ isTV=true; $('start').hidden=true; $('tv').hidden=false; fit(); try{ APP&&APP.startHost(); }catch(_){} tvShow(); }
 window.kikoNet=(n,ip,ips)=>{ const L=String(ips||ip||''); $('tvip').textContent=L?'Dirección: '+L.split(',')[0]:'Conecta la TV a la Wi-Fi'; if(L&&L!==window._ips){ window._ips=L; $('qr').innerHTML=qrSVG(QRP+L); } };
 function qrSVG(t){ const q=qrcode(0,'M'); q.addData(t); q.make(); const n=q.getModuleCount(); let d=''; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d+='M'+(c+2)+' '+(r+2)+'h1v1h-1z'; return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`; }
+if(window.qrcode) $('qrd').innerHTML=qrSVG('https://github.com/capoteadonis1979/kiko-juego/releases/download/carreras/CarrerasTV.apk');
 window.kikoPeer=(id,on)=>{ if(on) return; const i=P.findIndex(p=>p&&p.id===id); if(i<0) return; P[i].id=null; P[i].s=P[i].g=0; if(st!=='race') P[i]=null; tvShow(); };
 window.kikoMsg=(id,line)=>{ let o; try{ o=JSON.parse(line); }catch(_){ return; } onMsg(id,o); };
 function onMsg(id,o){
@@ -493,7 +495,7 @@ function becomePhone(){ isPH=true; $('start').hidden=true; $('ph').hidden=false;
 $('p-scan').onclick=()=>{ clearTimeout(retry); $('pst').className=''; $('pst').textContent='Apunta al código que sale en la TV...'; try{ APP.scanQR(); }catch(_){} };
 $('p-find').onclick=()=>find(''); $('p-ipgo').onclick=()=>{ const ip=$('pip').value.trim(); if(ip) find(ip); };
 window.kikoQR=t=>{ t=String(t||''); const s=$('pst'); if(t.startsWith(QRP)){ const ips=t.slice(QRP.length).split(',').map(x=>x.trim()).filter(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x)).join(','); if(ips){ find(ips); return; } }
-  s.className='err'; s.textContent=t==='ERR'?'No se pudo abrir el escáner. Escribe la dirección que sale en la TV.':t?'Ese código no es el de Carreras TV.':'Escaneo cancelado.'; };
+  s.className='err'; s.textContent=t==='ERR'?'No se pudo abrir el escáner. Escribe la dirección que sale en la TV.':/CarrerasTV\.apk/.test(t)?'Ese es el código de descargar. Escanea el número 2, el de CONECTAR.':t?'Ese código no es el de Carreras TV.':'Escaneo cancelado.'; };
 window.kikoCtrl=m=>{ const s=$('pst'); if(m.startsWith('OK:')){ linked=true; lastIp=m.slice(3); s.className=''; s.textContent='Conectado a la TV'; toTV({t:'hi',pid}); }
   else if(m.startsWith('ERR:')){ const was=linked; linked=false; PS=null; s.className='err'; s.textContent=m.slice(4); phShow(); clearTimeout(retry); if(!$('ph').hidden) retry=setTimeout(()=>find(was?lastIp:''),was?800:6000); }   // vuelve a conectar solo
   else { s.className=''; s.textContent=m; } };
