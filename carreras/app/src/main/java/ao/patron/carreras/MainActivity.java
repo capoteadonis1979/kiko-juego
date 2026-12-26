@@ -438,6 +438,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void ctrlStop() { ctrlGen++; closeCtrl(); }
 
+        // vibración del volante: ms = cuánto dura, f = fuerza 1..255 (si el motor del teléfono la regula)
+        private android.os.Vibrator motor() { return (android.os.Vibrator) getSystemService(android.content.Context.VIBRATOR_SERVICE); }
+        @JavascriptInterface
+        public boolean buzzAmp() { android.os.Vibrator v = motor(); return v != null && Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl(); }
+        @JavascriptInterface
+        public void buzz(int ms, int f) {
+            android.os.Vibrator v = motor(); if (v == null) return;
+            ms = Math.max(1, Math.min(300, ms)); f = Math.max(1, Math.min(255, f));
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(ms, v.hasAmplitudeControl() ? f : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            else v.vibrate(ms);
+        }
+
         @JavascriptInterface
         public void setPortrait(boolean p) {
             if (tv) return;

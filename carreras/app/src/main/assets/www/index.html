@@ -115,6 +115,9 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 #ph.port #pad{align-content:center}
 #ph.port #pad.m1{grid-template:"m m" 56px "l f" minmax(0,300px) / 1fr 1fr}#ph.port #pad.m1 #p-menu{position:static;margin:0;width:auto;height:auto;outline:0;grid-area:m}
 #ph.port #pad.m2{grid-template:"g m f" 84px "z z z" minmax(0,270px) / 1fr 96px 1fr}#ph.port #pad.m2 .kf{font-size:14px;gap:6px}#ph.port #pad.m2 .kf b{font-size:24px}#ph.port #pad.m2 #p-menu{font-size:15px;gap:6px}
+/* mando 3: teléfono en vertical; se dobla girándolo y toda la pantalla dispara. La barra enseña cuánto va doblado */
+#pad.m3{grid-template:"m" 60px "l" 130px "f" 1fr / 1fr}#pad.m3 #kf2,#pad.m3 #turn{display:none}#pad.m3 #p-menu{grid-area:m}
+#ph.port #pad.m3{align-content:stretch}#ph.side #pad.m3{grid-template:"l . m" 44px "l . f" 1fr / 134px 1fr 192px}
 #ph.port .phtr{grid-template-columns:repeat(2,1fr);max-height:none}#ph.port .phtr .trk:last-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}
 #ph.side{pointer-events:none}#ph.side>*{pointer-events:auto}
 #ph.side #pad{pointer-events:none;background:none;padding:8px;gap:8px}
@@ -122,10 +125,10 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 #ph.side #pad.m2{grid-template:"g . m" 44px "g . f" 56px "a . b" 1fr / 134px 1fr 192px}#ph.side #pad.m2 #turn{display:contents}#ph.side #ta{grid-area:a}#ph.side #tb{grid-area:b}
 #ph.side .k,#ph.side #p-menu,#ph.side .joy{pointer-events:auto;font-size:12px;border-radius:14px}
 #ph.desk{pointer-events:none}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,620px)}
+.mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;width:min(100%,620px)}
 .mode button{height:54px;padding:0 6px;font-size:16px;line-height:1.15;background:#26364d;color:#b9c6d6;border:3px solid transparent}
 .mode button.sel{background:var(--blue);color:#fff;border-color:#fff}
-#ph.port .mode button{font-size:13px}
+#ph.port .two button{font-size:16px;padding:0 4px}#ph.port .two input{font-size:15px;padding:0 8px}#ph.port .mode{gap:8px}#ph.port .mode button{font-size:12.5px;padding:0 2px}
 #ph.port #pad.m2 .kf,#ph.side #pad.m2 .kf{font-size:12px;gap:5px}#ph.port #pad.m2 .kf svg,#ph.side #pad.m2 .kf svg{height:34px}#ph.port #pad.m2 .kf b,#ph.side #pad.m2 .kf b{font-size:22px}
 #ask{position:fixed;inset:0;z-index:40;background:rgba(5,8,12,.8);display:grid;place-items:center}
 #ask .box{display:flex;flex-direction:column;gap:22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px 26px;width:min(92vw,460px)}
@@ -204,7 +207,7 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
     <div id="phyou"></div>
     <h2>ELIGE LA PISTA</h2>
     <div id="phtr" class="phtr"></div>
-    <div class="mode"><button data-m="1">1 · IZQUIERDA DOBLA<br>DERECHA DISPARA</button><button data-m="2">2 · DOBLAR CON<br>LOS DOS DEDOS</button></div>
+    <div class="mode"><button data-m="1">1 · IZQ. DOBLA<br>DER. DISPARA</button><button data-m="2">2 · DOBLAR<br>DOS DEDOS</button><button data-m="3">3 · VERTICAL<br>CON GIRO</button></div>
     <button id="ps-exit" class="b-red">SALIR</button>
   </div>
   <div id="phover" class="screen" hidden>
@@ -213,7 +216,7 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
   </div>
   <div id="phmenu" class="screen" hidden>
     <h2>PAUSA</h2>
-    <div class="mode"><button data-m="1">1 · IZQUIERDA DOBLA<br>DERECHA DISPARA</button><button data-m="2">2 · DOBLAR CON<br>LOS DOS DEDOS</button></div>
+    <div class="mode"><button data-m="1">1 · IZQ. DOBLA<br>DER. DISPARA</button><button data-m="2">2 · DOBLAR<br>DOS DEDOS</button><button data-m="3">3 · VERTICAL<br>CON GIRO</button></div>
     <div class="btns"><button id="pm-go" class="b-green">CONTINUAR</button><button id="pm-tr" class="b-blue">PISTAS</button><button id="pm-exit" class="b-red">SALIR</button></div>
   </div>
 </div>
@@ -224,7 +227,7 @@ body.keys #tv button.focus{outline-width:calc(var(--u)*.7)}
 <script src="qr.js"></script>
 <script>
 (()=>{
-const VERSION='v1.5.0';
+const VERSION='v1.6.0';
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2;
 $('ver').textContent=VERSION;
 const APP=window.KikoApp||null, WEB=!APP;
@@ -279,7 +282,7 @@ const SND={beep(){tone(520,.22,.35,'square');},go(){tone(1040,.6,.35,'square');}
 function engines(on){ if(!AC) return; for(let i=0;i<4;i++){ const c=P[i]&&P[i].car; let e=ENG[i];
   if(!e){ if(!c) continue; const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; f.type='lowpass'; f.frequency.value=420; g.gain.value=0; o.connect(f); f.connect(g); g.connect(master); o.start(); const sq=AC.createBufferSource(), sf=AC.createBiquadFilter(), sg=AC.createGain(); sq.buffer=nbuf; sq.loop=true; sf.type='bandpass'; sf.frequency.value=1250+i*90; sf.Q.value=9; sg.gain.value=0; sq.connect(sf); sf.connect(sg); sg.connect(master); sq.start(); e=ENG[i]={o,g,sg}; }
   const t=AC.currentTime, v=c&&on&&!c.done?Math.abs(c.vf):0; e.g.gain.setTargetAtTime(c&&on&&!c.done&&c.stun<=0?.035+.03*v/330:0,t,.06); e.sg.gain.setTargetAtTime(c&&on&&!c.off?Math.min(.5,c.slip*.0026):0,t,.05); e.o.frequency.setTargetAtTime(46+i*4+v*.3,t,.05); } }
-const vib=p=>{ try{ navigator.vibrate&&navigator.vibrate(p); }catch(_){} };
+let vibT=0; const vib=p=>{ vibT=performance.now()+(Array.isArray(p)?p.reduce((a,b)=>a+b,0):p)+40; try{ navigator.vibrate&&navigator.vibrate(p); }catch(_){} };
 
 /* ================= ESTADO DE LA CARRERA (lo lleva la TV) ================= */
 const P=[null,null,null,null];     // jugadores: {id,pid,s,g,kt,car,bot} (s = volante -1..1, g = acelerador/freno 1..-1)
@@ -538,7 +541,7 @@ function fromTV(o){ if(o.t==='full'){ full=true; const s=$('pst'); s.className='
   if(o.t!=='st') return; PS=o; if(o.ev==='hit') vib([200,60,200]); else if(o.ev==='pick') vib(45); else if(o.ev==='fin') vib([80,60,80,60,200]); phShow(); }
 window.kikoFromTV=l=>{ let o; try{ o=JSON.parse(l); }catch(_){ return; } fromTV(o); };
 function find(ip){ clearTimeout(retry); full=false; $('pst').className=''; $('pst').textContent=ip?'Conectando con la TV...':'Buscando la TV en tu Wi-Fi...'; try{ APP.ctrlStart(ip||''); }catch(_){} }
-function becomePhone(){ isPH=true; $('start').hidden=true; $('ph').hidden=false; phShow(); if(WEB){ $('phconn').hidden=false; $('pst').textContent='El teléfono como mando funciona en la app (APK), no en la web.'; return; } try{ APP.setPortrait(false); }catch(_){} find(''); }
+function becomePhone(){ isPH=true; $('start').hidden=true; $('ph').hidden=false; phShow(); if(WEB){ $('phconn').hidden=false; $('pst').textContent='El teléfono como mando funciona en la app (APK), no en la web.'; return; } try{ APP.setPortrait(mode===3); }catch(_){} find(''); }
 $('p-scan').onclick=()=>{ clearTimeout(retry); $('pst').className=''; $('pst').textContent='Apunta al código que sale en la TV...'; try{ APP.scanQR(); }catch(_){} };
 $('p-find').onclick=()=>find(''); $('p-ipgo').onclick=()=>{ const ip=$('pip').value.trim(); if(ip) find(ip); };
 window.kikoQR=t=>{ t=String(t||''); const s=$('pst'); if(t.startsWith(QRP)){ const ips=t.slice(QRP.length).split(',').map(x=>x.trim()).filter(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x)).join(','); if(ips){ find(ips); return; } }
@@ -549,9 +552,9 @@ window.kikoCtrl=m=>{ const s=$('pst'); if(m.startsWith('OK:')){ linked=true; las
 $('p-menu').onclick=()=>toTV({t:'pause',v:true}); $('pm-go').onclick=()=>toTV({t:'pause',v:false}); $('pm-tr').onclick=$('po-tr').onclick=()=>toTV({t:'sala'}); $('po-next').onclick=()=>toTV({t:'next'}); $('po-again').onclick=()=>toTV({t:'again'});
 // el carro acelera solo, siempre a tope: el teléfono únicamente dobla y dispara
 const J={jl:{v:0,id:null,h:true}}; let kbd=0, sent='0,0', sentAt=0, dirty=false; const pad=$('pad');
-// MANDO 1 o 2: lo elige cada jugador en su teléfono y se queda guardado
-let mode=1; try{ mode=localStorage.getItem('mando')==='2'?2:1; }catch(_){}
-function setMode(m){ mode=m; pad.className='m'+m; document.querySelectorAll('.mode button').forEach(b=>b.classList.toggle('sel',+b.dataset.m===m)); try{ localStorage.setItem('mando',m); }catch(_){} }
+// MANDO 1, 2 o 3: lo elige cada jugador en su teléfono y se queda guardado
+let mode=1; try{ mode=clamp(+localStorage.getItem('mando')||1,1,3)|0; }catch(_){}
+function setMode(m){ mode=m; pad.className='m'+m; document.querySelectorAll('.mode button').forEach(b=>b.classList.toggle('sel',+b.dataset.m===m)); try{ localStorage.setItem('mando',m); }catch(_){} if(isPH&&APP) try{ APP.setPortrait(m===3); }catch(_){} joySize(); }
 document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>setMode(+b.dataset.m)); setMode(mode);
 // mando 2: toque corto dobla poco; si se deja puesto, dobla a tope
 const held=[]; let turn=0;
@@ -561,7 +564,7 @@ for(const [id,d] of [['ta',-1],['tb',1]]){ const e=$(id); e.addEventListener('po
   for(const n of ['pointerup','pointercancel']) e.addEventListener(n,v=>{ const i=held.findIndex(x=>x.id===v.pointerId); if(i>=0){ held.splice(i,1); turnSet(); } }); }
 const driving=()=>!$('pad').hidden||(WEB&&isPH&&$('ph').classList.contains('desk')&&st==='race'&&!paused);
 const rail=id=>$(id).querySelector('.rail');
-function joySize(){ for(const id in J){ const e=$(id), w=e.clientWidth, h=e.clientHeight; if(w) e.style.setProperty('--jw',Math.min(w-16,h-(J[id].h?16:66))+'px'); } }
+function joySize(){ for(const id in J){ const e=$(id), w=e.clientWidth, h=e.clientHeight; if(w) e.style.setProperty('--jw',Math.min(w-16,mode===3?(h-16)/.42:h-16)+'px'); } }
 function joySet(id,x,y){ const j=J[id], r=rail(id).getBoundingClientRect(), len=j.h?r.width:r.height, R=len*.29; let d=j.h?x-(r.left+r.width/2):(r.top+r.height/2)-y; d=clamp(d,-R,R); joyDraw(id,d,R); const n=d/R, a=Math.abs(n); j.v=a<.07?0:Math.sign(n)*(a-.07)/.93; push(); }
 function joyDraw(id,d){ rail(id).lastElementChild.style.transform=J[id].h?`translateX(${d}px)`:`translateY(${-d}px)`; }
 function inp(){ return [clamp((mode===2?turn:J.jl.v||tilt)+((kbd&2)?1:0)-((kbd&1)?1:0),-1,1).toFixed(2),driving()?'1':'0']; }
@@ -572,12 +575,17 @@ addEventListener('devicemotion',e=>{ const g=e.accelerationIncludingGravity; if(
   if($('pad').hidden||!$('phmenu').hidden){ tilt=0; return; }
   let an=0; try{ an=screen.orientation?screen.orientation.angle:window.orientation||0; }catch(_){} an*=Math.PI/180; const c=Math.cos(an), s=Math.sin(an);
   let x=g.x*c-g.y*s; const y=g.x*s+g.y*c, m=Math.hypot(g.x,g.y,g.z)||9.8; if(y<-4) x=-x;
-  roll+=(-Math.asin(clamp(x/m,-1,1))*180/Math.PI-roll)*.5; const a=Math.abs(roll); tilt=a<5?0:Math.sign(roll)*Math.min(1,(a-5)/27);   // 5 grados de holgura; a 32 grados, volante a tope
+  roll+=(-Math.asin(clamp(x/m,-1,1))*180/Math.PI-roll)*(mode===3?.35:.5); const a=Math.abs(roll); tilt=a<5?0:Math.sign(roll)*Math.min(1,(a-5)/27);   // 5 grados de holgura; a 32 grados, volante a tope
   if(J.jl.id==null){ const w=rail('jl').clientWidth; joyDraw('jl',tilt*w*.29); } push(); });
 function joyUp(id){ J[id].id=null; J[id].v=0; joyDraw(id,id==='jl'?tilt*rail(id).clientWidth*.29:0); push(); }
 function release(){ kbd=0; tilt=0; if(held.length){ held.length=0; turnSet(); } for(const id in J) if(J[id].id!=null||J[id].v) joyUp(id); push(); }
+// MANDO 3: la vibración dice cuánto va doblado: empieza suave y sube hasta ser continua en el tope, a la izquierda o a la derecha
+let ampl=false; try{ ampl=!!(APP&&APP.buzzAmp&&APP.buzzAmp()); }catch(_){}
+setInterval(()=>{ if(mode!==3||!isPH||$('pad').hidden||performance.now()<vibT) return; const L=(Math.abs(J.jl.v||tilt)-.12)/.88; if(L<=0) return;
+  // con motor regulable sube la fuerza; si el teléfono no la regula, cada golpe se hace más largo hasta juntarse con el siguiente
+  const ms=ampl||L>.96?140:Math.round(14+L*66), f=Math.round(25+230*Math.pow(L,1.3)); try{ if(APP&&APP.buzz) APP.buzz(ms,f); else navigator.vibrate&&navigator.vibrate(ms); }catch(_){} },100);
 function shoot(){ initAudio(); for(const e of KF) e.classList.add('on'); setTimeout(()=>{ for(const e of KF) e.classList.remove('on'); },110); toTV({t:'f'}); vib(25); }
-for(const id in J){ const e=$(id); e.addEventListener('pointerdown',v=>{ v.preventDefault(); if(J[id].id!=null) return; initAudio(); J[id].id=v.pointerId; try{ e.setPointerCapture(v.pointerId); }catch(_){} joySet(id,v.clientX,v.clientY); });
+for(const id in J){ const e=$(id); e.addEventListener('pointerdown',v=>{ v.preventDefault(); if(mode===3&&!WEB){ shoot(); return; } if(J[id].id!=null) return; initAudio(); J[id].id=v.pointerId; try{ e.setPointerCapture(v.pointerId); }catch(_){} joySet(id,v.clientX,v.clientY); });
   e.addEventListener('pointermove',v=>{ if(J[id].id===v.pointerId) joySet(id,v.clientX,v.clientY); }); for(const n of ['pointerup','pointercancel']) e.addEventListener(n,v=>{ if(J[id].id===v.pointerId) joyUp(id); }); }
 for(const e of KF) e.addEventListener('pointerdown',v=>{ v.preventDefault(); shoot(); });
 // un dedo en el borde o entre dos zonas cuenta para la zona más cercana: no hay sitio muerto
