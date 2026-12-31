@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Medir con Cámara</title>
+<meta name="claude:search" content="Herramienta para medir con la cámara del teléfono: largos, áreas y ángulos sobre una foto usando una hoja A4 o una tarjeta como referencia, y distancia, ancho y altura apuntando con la cámara en vivo. Aspecto amarillo y negro de cinta métrica. También: regla con cámara, metro, medidor.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:B;font-weight:600;src:url(barlow600.woff2)}
+@font-face{font-family:B;font-weight:700;src:url(barlow700.woff2)}
+:root{color-scheme:only light;--y:#ffd21c;--k:#15140f;--g:#0b7a3b;--r:#c3201b;--top:max(env(safe-area-inset-top),var(--ct,0px));--bot:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--k);color:#fff;font:600 17px/1.25 B,"Roboto Condensed",sans-serif;font-variant-numeric:tabular-nums;touch-action:none}
+.scr{position:fixed;inset:0;display:none;flex-direction:column}.scr.on{display:flex}
+button{font:700 17px/1.1 B,"Roboto Condensed",sans-serif;color:#fff;background:#38362c;border:0;border-radius:10px;min-height:50px;padding:6px 8px;touch-action:manipulation}
+button:active{filter:brightness(1.3)}button:disabled{opacity:.35}button:focus-visible{outline:3px solid #fff}
+.g{background:var(--g)}.r{background:var(--r)}
+.fila{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.tab button.on{background:var(--y);color:var(--k)}
+.ver{position:fixed;right:10px;bottom:calc(6px + var(--bot));font-size:13px;opacity:.75;pointer-events:none;z-index:9}
+.barra{padding:calc(8px + var(--top)) 10px 8px;background:var(--k);display:grid;gap:8px;z-index:2}
+.pie{padding:8px 10px calc(26px + var(--bot));background:var(--k);display:grid;gap:8px;z-index:2}
+.aviso{min-height:42px;display:grid;place-items:center;text-align:center;font-size:17px;text-wrap:balance}
+.vista{flex:1;position:relative;overflow:hidden;background:#000}
+.vista video,.vista canvas{position:absolute;inset:0;width:100%;height:100%}.vista video{object-fit:cover}
+.nocam{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;font-size:19px;background:#26241c;text-wrap:balance}
+.nocam.on{display:grid}
+/* inicio */
+#ini{background:var(--y);color:var(--k);padding:calc(18px + var(--top)) 18px calc(30px + var(--bot)) 58px;gap:14px}
+#ini>svg.cinta{position:absolute;left:0;top:0;width:44px;height:100%}
+#ini h1{margin:0;font-size:clamp(38px,12vw,56px);line-height:.95;letter-spacing:-.01em}
+#ini .op{flex:1;max-height:270px;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:12px 14px;text-align:left;border-radius:16px}
+.op svg{flex:1;min-height:0;width:100%}.op b{font-size:25px;display:block;margin-top:6px}.op span{font-weight:600;font-size:16px}
+.dlg{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:20;padding:20px}.dlg.on{display:grid}
+.dlg>div{background:var(--y);color:var(--k);border-radius:16px;padding:18px;width:min(100%,360px);display:grid;gap:12px}
+.dlg b{font-size:22px}.dlg label{display:grid;gap:4px}
+input{font:700 24px B,sans-serif;width:100%;height:54px;border:2px solid var(--k);border-radius:10px;padding:0 12px;background:#fff;color:#15140f;user-select:text;-webkit-user-select:text}
+#err{min-height:21px;color:var(--r)}
+/* en vivo */
+.res{display:grid;grid-template-columns:1fr auto;align-items:baseline;height:62px}
+#num{font-size:52px;line-height:62px;color:var(--y);white-space:nowrap}#mas{font-size:19px;white-space:nowrap}
+#dib{width:100%;height:104px;display:block}
+.alt{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center}
+.alt button{font-size:28px}
+</style></head><body>
+
+<section class="scr on" id="ini">
+ <svg class="cinta" id="cinta" aria-hidden="true"></svg>
+ <h1>Medir con cámara</h1>
+ <button class="op g" id="bFoto"><svg viewBox="0 0 260 110" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M40 22h180v70H40z"/><path d="M130 22v70M118 52v12M142 52v12"/><path d="M150 40h30v42h-30z" fill="#fff" stroke="none"/><text x="165" y="67" fill="#0b7a3b" stroke="none" font-size="15" font-weight="700" text-anchor="middle">A4</text><g stroke="#ffd21c"><path d="M40 8h180M40 2v12M220 2v12"/></g></svg><div><b>Con una foto</b><span>Largo, área y ángulo. Necesita una hoja A4 o una tarjeta al lado.</span></div></button>
+ <button class="op g" id="bVivo"><svg viewBox="0 0 260 110" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M10 98h240"/><circle cx="42" cy="36" r="9"/><path d="M42 45v30l-9 23M42 75l9 23M42 54l22-6"/><path d="M64 40h7v15h-7z" fill="#fff"/><path d="M196 98V20h34v78"/><g stroke="#ffd21c"><path d="M72 48L196 20M72 48L196 98" stroke-dasharray="7 7"/><path d="M243 20v78M237 20h12M237 98h12"/></g></svg><div><b>Apuntando</b><span>Distancia, ancho y altura de cosas grandes. No necesita hoja.</span></div></button>
+ <button class="r" id="bSalir">Salir</button>
+</section>
+
+<section class="scr" id="cap">
+ <div class="barra"><div class="fila tab" id="refs"><button data-r="a4">Hoja A4</button><button data-r="tar">Tarjeta</button><button data-r="otra">Otra</button></div><div class="aviso" id="capAv"></div></div>
+ <div class="vista"><video id="v1" playsinline muted autoplay></video><div class="nocam" id="nc1"></div></div>
+ <div class="pie"><div class="fila"><button data-ir="ini">Volver</button><button class="g" id="bTomar">Tomar foto</button><button id="bGal">Elegir foto</button></div></div>
+ <input type="file" id="arch" accept="image/*" hidden>
+</section>
+
+<section class="scr" id="fot">
+ <div class="barra"><div class="aviso" id="fotAv"></div><div class="fila tab" id="herr"><button data-t="largo">Largo</button><button data-t="area">Área</button><button data-t="angulo">Ángulo</button></div></div>
+ <div class="vista" id="vis"><canvas id="cv"></canvas></div>
+ <div class="pie"><div class="fila" id="pieRef"><button id="bOtraF">Otra foto</button><button id="bGirar">Girar medida</button><button class="g" id="bListo">Listo</button></div>
+ <div class="fila" id="pieMed"><button id="bOtraF2">Otra foto</button><button id="bRef">Esquinas</button><button id="bDes">Borrar última</button><button id="bCerrar">Cerrar área</button></div></div>
+</section>
+
+<section class="scr" id="viv">
+ <div class="barra"><div class="fila tab" id="modos"><button data-m="dist">Distancia</button><button data-m="ancho">Ancho</button><button data-m="alto">Altura</button></div><div class="aviso" id="vivAv"></div></div>
+ <div class="vista"><video id="v2" playsinline muted autoplay></video><div class="nocam" id="nc2"></div>
+  <svg style="position:absolute;inset:0;margin:auto;width:120px;height:120px;pointer-events:none" viewBox="-60 -60 120 120" fill="none"><g stroke="#000" stroke-width="6"><circle r="26"/><path d="M-56 0h40M16 0h40M0-56v40M0 16v40"/></g><g stroke="#ffd21c" stroke-width="3"><circle r="26"/><path d="M-56 0h40M16 0h40M0-56v40M0 16v40"/></g><circle r="3" fill="#ffd21c" stroke="#000"/></svg></div>
+ <div class="pie"><div class="res"><div id="num"></div><div id="mas"></div></div><svg id="dib" viewBox="0 0 320 104"></svg>
+ <div class="alt"><button id="hMenos" aria-label="Bajar">−</button><div>Altura del teléfono al suelo: <b id="hTxt"></b></div><button id="hMas" aria-label="Subir">+</button></div>
+ <div class="fila"><button data-ir="ini">Volver</button><button class="g" id="bMarcar" style="font-size:20px"></button></div></div>
+</section>
+
+<div class="dlg" id="dlg"><div><b>Medida de tu referencia</b><label>Un lado (cm)<input id="oA" inputmode="decimal"></label><label>El otro lado (cm)<input id="oB" inputmode="decimal"></label><div id="err"></div><div class="fila"><button id="oNo">Volver</button><button class="g" id="oSi">Usar</button></div></div></div>
+<div class="ver" id="ver"></div>
+
+<script>
+const VERSION='1.0.0';
+const $=i=>document.getElementById(i), app=window.KikoApp;
+const mem={get(k,d){try{const v=JSON.parse(localStorage.getItem('medir.'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('medir.'+k,JSON.stringify(v))}catch(e){}}};
+$('ver').textContent='v'+VERSION;$('ver').style.color='#15140f';
+if(!app)$('bSalir').style.display='none';
+const coma=(n,d)=>n.toFixed(d).replace('.',',');
+const fL=c=>!isFinite(c)?'—':c<10?coma(c,2)+' cm':c<100?coma(c,1)+' cm':coma(c/100,3)+' m';
+const fA=a=>!isFinite(a)?'—':a<100?coma(a,1)+' cm²':a<10000?coma(a,0)+' cm²':coma(a/10000,2)+' m²';
+const fM=m=>coma(m,2)+' m';
+
+/* ---------- pantallas ---------- */
+let pant='ini';
+function ir(p){ if(p!==pant)apagar(); pant=p; document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===p));
+  $('ver').style.color=p==='ini'?'#15140f':'#fff';
+  if(p==='cap'){encender('v1','nc1');pintaRef()} if(p==='viv'){encender('v2','nc2');sensores();vivo.puntos=[];vivo.fijo=null;pintaVivo()} if(p==='fot')medidas() }
+window.kikoBack=()=>{ if($('dlg').classList.contains('on')){$('dlg').classList.remove('on');return true} if(pant==='fot'){if(F.fase==='med')fase('ref');else ir('cap');return true} if(pant!=='ini'){ir('ini');return true} return false };
+document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
+$('bFoto').onclick=()=>ir('cap'); $('bVivo').onclick=()=>ir('viv'); $('bSalir').onclick=()=>app.salir();
+function cinta(){const h=innerHeight,u=9;let s=`<rect width="44" height="${h}" fill="#15140f"/>`;for(let i=1;i*u<h;i++){const m=i%10===0,y=i*u;s+=`<path d="M44 ${y}h${m?-26:i%5===0?-18:-10}" stroke="#ffd21c" stroke-width="${m?3:1.5}"/>`;if(m)s+=`<text x="16" y="${y-5}" fill="#ffd21c" font-size="15" font-weight="700" text-anchor="middle">${i/10}</text>`}$('cinta').innerHTML=s}
+cinta();
+
+/* ---------- cámara ---------- */
+let flujo=null,turno=0;
+function apagar(){turno++;if(flujo){flujo.getTracks().forEach(t=>t.stop());flujo=null}$('v1').srcObject=$('v2').srcObject=null}
+async function encender(v,n){ const t=++turno,nc=$(n);nc.classList.remove('on');
+  try{ const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}});
+    if(t!==turno){s.getTracks().forEach(x=>x.stop());return} flujo=s;$(v).srcObject=s;$(v).play().catch(()=>{}) }
+  catch(e){ if(t!==turno)return; nc.textContent=!app?(v==='v1'?'Aquí no hay cámara en vivo. Toca «Elegir foto» para usar la cámara o una foto tuya.':'Aquí no hay cámara en vivo. Esta parte funciona en la app instalada (APK).'):'No hay permiso de cámara. Actívalo en Ajustes > Aplicaciones > Medir con Cámara > Permisos.';nc.classList.add('on') } }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)apagar();else if(pant==='cap')encender('v1','nc1');else if(pant==='viv')encender('v2','nc2')});
+window.kikoCam=()=>{if(pant==='cap')encender('v1','nc1');if(pant==='viv')encender('v2','nc2')};
+
+/* ---------- referencia ---------- */
+let ref=mem.get('ref','a4'),otra=mem.get('otra',null); if(ref==='otra'&&!otra)ref='a4';
+const lados=()=>ref==='a4'?[29.7,21]:ref==='tar'?[8.56,5.398]:[Math.max(...otra),Math.min(...otra)];
+const nomRef=()=>ref==='a4'?'la hoja':ref==='tar'?'la tarjeta':'la referencia';
+function pintaRef(){document.querySelectorAll('#refs button').forEach(b=>b.classList.toggle('on',b.dataset.r===ref));
+  $('capAv').textContent=ref==='otra'?`Pon tu referencia (${lados().map(x=>String(x).replace('.',',')).join(' × ')} cm) pegada a lo que vas a medir, en el mismo plano.`:`Pon ${ref==='a4'?'una hoja A4':'una tarjeta de banco'} pegada a lo que vas a medir, en el mismo plano.`}
+document.querySelectorAll('#refs button').forEach(b=>b.onclick=()=>{if(b.dataset.r==='otra'){$('oA').value=otra?String(otra[0]).replace('.',','):'';$('oB').value=otra?String(otra[1]).replace('.',','):'';$('err').textContent='';$('dlg').classList.add('on');return}ref=b.dataset.r;mem.set('ref',ref);pintaRef()});
+$('oNo').onclick=()=>$('dlg').classList.remove('on');
+$('oSi').onclick=()=>{const a=parseFloat($('oA').value.replace(',','.')),b=parseFloat($('oB').value.replace(',','.'));if(!(a>0&&b>0&&a<2000&&b<2000)){$('err').textContent='Pon los dos lados en centímetros.';return}otra=[a,b];ref='otra';mem.set('otra',otra);mem.set('ref',ref);$('dlg').classList.remove('on');pintaRef()};
+
+/* ---------- foto ---------- */
+const F={img:null,w:0,h:0,q:[],gira:false,H:null,fase:'ref',tool:'largo',items:[],cur:null,s:1,x:0,y:0};
+function pon(src,w,h){const k=Math.min(1,3000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  F.img=c;F.w=c.width;F.h=c.height;F.items=[];F.cur=null;F.manual=false;
+  const [L,C]=lados(),hor=F.w>F.h,m=Math.min(F.w,F.h)*.3,a=hor?m:m*C/L,b=hor?m*C/L:m,cx=F.w/2,cy=F.h/2;
+  F.q=[[cx-a,cy-b],[cx+a,cy-b],[cx+a,cy+b],[cx-a,cy+b]];ir('fot');encaja();fase('ref')}
+$('bTomar').onclick=()=>{const v=$('v1');if(v.videoWidth)pon(v,v.videoWidth,v.videoHeight);else $('arch').click()};
+$('bGal').onclick=()=>$('arch').click();
+$('arch').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{pon(i,i.naturalWidth,i.naturalHeight);URL.revokeObjectURL(u)};i.onerror=()=>{$('capAv').textContent='Esa foto no se pudo abrir. Elige otra.'};i.src=u};
+$('bOtraF').onclick=$('bOtraF2').onclick=()=>ir('cap');
+$('bRef').onclick=()=>fase('ref'); $('bListo').onclick=()=>fase('med');
+$('bGirar').onclick=()=>{F.gira=!F.gira;F.manual=true;calc();pinta()};
+$('bDes').onclick=()=>{if(F.cur){F.cur.p.pop();if(!F.cur.p.length)F.cur=null}else F.items.pop();botones();pinta()};
+$('bCerrar').onclick=()=>{if(F.cur&&F.cur.t==='area'&&F.cur.p.length>2){F.items.push(F.cur);F.cur=null;botones();pinta()}};
+document.querySelectorAll('#herr button').forEach(b=>b.onclick=()=>{F.tool=b.dataset.t;F.cur=null;botones();pinta()});
+function fase(f){F.fase=f;calc();if(f==='med'&&!F.H){F.fase='ref'}botones();pinta()}
+function botones(){const r=F.fase==='ref';$('pieRef').style.display=r?'grid':'none';$('pieMed').style.display=r?'none':'grid';
+  document.querySelectorAll('#herr button').forEach(b=>{b.disabled=r;b.classList.toggle('on',!r&&b.dataset.t===F.tool)});
+  $('bListo').disabled=!F.H;$('bDes').disabled=!F.cur&&!F.items.length;$('bCerrar').disabled=!(F.cur&&F.cur.t==='area'&&F.cur.p.length>2);
+  $('fotAv').textContent=r?(F.H?`Lleva cada punto a una esquina de ${nomRef()}. Con dos dedos acercas la foto.`:'Las esquinas están cruzadas. Ponlas en orden alrededor de '+nomRef()+'.')
+   :{largo:'Pon el dedo y arrastra hasta el inicio, suelta, y luego marca el final.',area:'Marca las esquinas una a una y toca «Cerrar área».',angulo:'Marca tres puntos. El segundo es el vértice.'}[F.tool]}
+/* homografía foto -> plano en cm */
+function homo(a,b){const M=[];for(let i=0;i<4;i++){const[x,y]=a[i],[u,v]=b[i];M.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])}
+  for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];if(Math.abs(M[i][i])<1e-12)return null;for(let r=0;r<8;r++)if(r!==i){const k=M[r][i]/M[i][i];for(let c=i;c<9;c++)M[r][c]-=k*M[i][c]}}
+  return [...M.map((r,i)=>r[8]/r[i]),1]}
+const apl=(H,[x,y])=>{const w=H[6]*x+H[7]*y+H[8];return[(H[0]*x+H[1]*y+H[2])/w,(H[3]*x+H[4]*y+H[5])/w,w]};
+const recta=(A,B)=>[[0,0],[A,0],[A,B],[0,B]];
+function calc(){const q=F.q;let sg=0,ok=true;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(Math.abs(z)<4||(sg&&Math.sign(z)!==sg))ok=false;sg=Math.sign(z)}
+  if(!ok){F.H=null;return} const [L,C]=lados();
+  if(!F.manual){ /* ¿qué lado de la foto es el largo? se elige el que da una cámara real (columnas de K⁻¹·G iguales) */
+    const f=.75*Math.max(F.w,F.h),mal=(A,B)=>{const G=homo(recta(A,B),q);if(!G)return 9;const n=j=>Math.hypot((G[j]-F.w/2*G[6+j])/f,(G[3+j]-F.h/2*G[6+j])/f,G[6+j]);return Math.abs(Math.log(n(0)/n(1)))};F.gira=mal(C,L)<mal(L,C)}
+  const [A,B]=F.gira?[C,L]:[L,C];F.A=A;F.B=B;F.H=homo(q,recta(A,B));if(F.H){const c=[q.reduce((s,p)=>s+p[0],0)/4,q.reduce((s,p)=>s+p[1],0)/4];F.sw=Math.sign(apl(F.H,c)[2])}}
+const plano=p=>{const r=apl(F.H,p);return Math.sign(r[2])===F.sw?r:[NaN,NaN]};
+const dist=(a,b)=>{a=plano(a);b=plano(b);return Math.hypot(a[0]-b[0],a[1]-b[1])};
+function area(ps){const q=ps.map(plano);let s=0;q.forEach((a,i)=>{const b=q[(i+1)%q.length];s+=a[0]*b[1]-b[0]*a[1]});return Math.abs(s)/2}
+function angulo(ps){const[a,v,b]=ps.map(plano),d=Math.abs(Math.atan2(a[1]-v[1],a[0]-v[0])-Math.atan2(b[1]-v[1],b[0]-v[0]))*180/Math.PI;return d>180?360-d:d}
+
+/* lienzo */
+const cv=$('cv'),g=cv.getContext('2d');let W=0,Hh=0,dpr=1;
+function medidas(){const r=$('vis').getBoundingClientRect();if(!r.width)return;dpr=Math.min(3,devicePixelRatio||1);W=r.width;Hh=r.height;cv.width=W*dpr;cv.height=Hh*dpr}
+function encaja(){medidas();F.min=F.s=Math.min(W/F.w,Hh/F.h);F.x=(W-F.w*F.s)/2;F.y=(Hh-F.h*F.s)/2}
+addEventListener('resize',()=>{cinta();if(pant==='fot'){encaja();pinta()}});
+const aP=p=>[p[0]*F.s+F.x,p[1]*F.s+F.y],aI=p=>[(p[0]-F.x)/F.s,(p[1]-F.y)/F.s];
+let dedo=null; /* punto que se está moviendo */
+function traz(ps,cierra,fino){g.beginPath();ps.forEach((p,i)=>{const s=aP(p);i?g.lineTo(...s):g.moveTo(...s)});if(cierra)g.closePath();g.lineJoin='round';g.lineCap='round';g.strokeStyle='#000';g.lineWidth=fino?4:7;g.stroke();g.strokeStyle='#ffd21c';g.lineWidth=fino?2:3.5;g.stroke()}
+function punto(p,gr){const s=aP(p);g.beginPath();g.arc(...s,gr?13:8,0,7);g.lineWidth=5;g.strokeStyle='#000';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffd21c';g.stroke();g.beginPath();g.arc(...s,2,0,7);g.fillStyle='#ffd21c';g.fill()}
+function cartel(t,x,y){g.font='700 19px B,sans-serif';const w=g.measureText(t).width+16;x=Math.min(W-w/2-4,Math.max(w/2+4,x));y=Math.min(Hh-18,Math.max(18,y));g.fillStyle='#ffd21c';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.roundRect(x-w/2,y-14,w,28,7);g.fill();g.stroke();g.fillStyle='#15140f';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1)}
+const med=(a,b)=>{a=aP(a);b=aP(b);return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+const med4=(i,j)=>[(F.q[i][0]+F.q[j][0])/2,(F.q[i][1]+F.q[j][1])/2];
+function dib(m,curso){const p=m.p;if(m.t==='area'&&p.length>2){g.beginPath();p.forEach((q,i)=>{const s=aP(q);i?g.lineTo(...s):g.moveTo(...s)});g.closePath();g.fillStyle='#ffd21c44';g.fill()}
+  traz(p,m.t==='area'&&!curso);p.forEach(q=>punto(q));
+  if(m.t==='largo'&&p.length===2)cartel(fL(dist(...p)),...med(...p));
+  if(m.t==='angulo'&&p.length===3){const v=aP(p[1]),a=angulo(p);cartel(isFinite(a)?coma(a,1)+'°':'—',v[0],v[1]+30)}
+  if(m.t==='area'){p.forEach((q,i)=>{const b=p[i+1]||(!curso&&p[0]);if(b){const u=aP(q),v=aP(b);if(Math.hypot(u[0]-v[0],u[1]-v[1])>90)cartel(fL(dist(q,b)),...med(q,b))}});if(p.length>2){const c=p.map(aP);cartel(fA(area(p)),c.reduce((s,q)=>s+q[0],0)/c.length,c.reduce((s,q)=>s+q[1],0)/c.length)}}}
+function pinta(){if(!F.img)return;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#000';g.fillRect(0,0,W,Hh);g.imageSmoothingQuality='high';g.drawImage(F.img,F.x,F.y,F.w*F.s,F.h*F.s);
+  if(F.fase==='ref'){traz(F.q,true);F.q.forEach(p=>punto(p,true));if(F.H){const n=x=>String(x).replace('.',',')+' cm';const c=med(med4(0,1),med4(2,3)),fu=(a,b,t)=>{const m=med(F.q[a],F.q[b]),d=Math.hypot(m[0]-c[0],m[1]-c[1])||1;cartel(t,m[0]+(m[0]-c[0])/d*48,m[1]+(m[1]-c[1])/d*26)};fu(0,1,n(F.A));fu(1,2,n(F.B))}}
+  else{F.items.forEach(m=>dib(m));if(F.cur)dib(F.cur,true)}
+  if(dedo)lupa(dedo.p)}
+function lupa(p){const R=66,z=Math.max(F.s*2.6,.9),s=aP(p),cx=s[0]<W/2?W-R-10:R+10,cy=s[1]<R*2+50&&Math.abs(s[0]-cx)<R*2?Hh-R-10:R+10;
+  g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.fillStyle='#000';g.fill();g.clip();g.drawImage(F.img,cx-p[0]*z,cy-p[1]*z,F.w*z,F.h*z);
+  g.beginPath();g.moveTo(cx-R,cy);g.lineTo(cx-7,cy);g.moveTo(cx+7,cy);g.lineTo(cx+R,cy);g.moveTo(cx,cy-R);g.lineTo(cx,cy-7);g.moveTo(cx,cy+7);g.lineTo(cx,cy+R);g.strokeStyle='#000';g.lineWidth=3.5;g.stroke();g.strokeStyle='#ffd21c';g.lineWidth=1.5;g.stroke();g.fillStyle='#ffd21c';g.fillRect(cx-1,cy-1,2,2);g.restore();
+  g.beginPath();g.arc(cx,cy,R,0,7);g.lineWidth=4;g.strokeStyle='#ffd21c';g.stroke()}
+/* dedos: uno mueve o pone puntos, dos acercan y desplazan */
+const T=new Map();let pin=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const NEC={largo:2,angulo:3,area:1e9};
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);T.set(e.pointerId,p);
+  if(T.size===2){if(dedo){if(dedo.nuevo){F.cur.p.pop();if(!F.cur.p.length)F.cur=null}else{dedo.p[0]=dedo.o[0];dedo.p[1]=dedo.o[1]}dedo=null;calc();botones()}const[a,b]=[...T.values()];pin={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s:F.s,i:aI([(a[0]+b[0])/2,(a[1]+b[1])/2])};pinta();return}
+  if(T.size>2||pin)return;
+  const cerca=(l,dm)=>{let m=null;l.forEach(q=>{const s=aP(q),d=Math.hypot(s[0]-p[0],s[1]-p[1]);if(d<dm){dm=d;m=q}});return m};
+  /* un punto ya puesto se mueve arrastrándolo; si solo se toca, empieza (o sigue) otra medida desde ese mismo punto */
+  const propio=F.fase==='ref'?cerca(F.q,60):F.cur&&cerca(F.cur.p,22),hecho=F.fase==='med'&&!propio&&cerca(F.items.flatMap(m=>m.p),22);
+  if(propio||(hecho&&!F.cur)){const m=propio||hecho;dedo={p:m,o:[...m],i:aI(p),s:p,quieto:F.fase==='med',hecho:!!hecho}}
+  else if(F.fase==='med'){const i=hecho?[...hecho]:lim(aI(p));if(!F.cur)F.cur={t:F.tool,p:[]};F.cur.p.push(i);dedo={p:i,o:[...i],i:aI(p),nuevo:true,s:p,quieto:!!hecho}}
+  botones();pinta()});
+const lim=p=>[Math.min(F.w,Math.max(0,p[0])),Math.min(F.h,Math.max(0,p[1]))];
+cv.addEventListener('pointermove',e=>{if(!T.has(e.pointerId))return;T.set(e.pointerId,pos(e));
+  if(pin&&T.size===2){const[a,b]=[...T.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);F.s=Math.min(F.min*14,Math.max(F.min,pin.s*d/pin.d));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];F.x=m[0]-pin.i[0]*F.s;F.y=m[1]-pin.i[1]*F.s;
+    const j=(o,t,v)=>t<=v?(v-t)/2:Math.min(0,Math.max(v-t,o));F.x=j(F.x,F.w*F.s,W);F.y=j(F.y,F.h*F.s,Hh);pinta();return}
+  if(dedo){const u=pos(e);if(dedo.quieto){if(Math.hypot(u[0]-dedo.s[0],u[1]-dedo.s[1])<8)return;dedo.quieto=false}const i=aI(u),n=lim([dedo.o[0]+i[0]-dedo.i[0],dedo.o[1]+i[1]-dedo.i[1]]);dedo.p[0]=n[0];dedo.p[1]=n[1];if(F.fase==='ref'){const a=!!F.H;calc();if(a!==!!F.H)botones()}pinta()}});
+const suelta=e=>{T.delete(e.pointerId);if(!T.size)pin=null;if(dedo){const n=dedo.nuevo,v=dedo;dedo=null;if(v.quieto&&v.hecho)F.cur={t:F.tool,p:[[...v.p]]};else if(v.quieto&&!n&&F.cur&&F.cur.t==='area'&&v.p===F.cur.p[0]&&F.cur.p.length>2){F.items.push(F.cur);F.cur=null}if(n&&F.cur&&F.cur.p.length>=NEC[F.cur.t]){F.items.push(F.cur);F.cur=null}botones();pinta()}};
+cv.addEventListener('pointerup',suelta);cv.addEventListener('pointercancel',suelta);
+
+/* ---------- apuntando (inclinación del teléfono) ---------- */
+const vivo={modo:'dist',h:mem.get('h',1.5),puntos:[],fijo:null,d:null,hist:[],hay:false};
+/* dirección a la que mira la cámara de atrás: x,y en el suelo y z hacia arriba */
+window.kikoDir=(x,y,z)=>{const n=Math.hypot(x,y,z)||1,a=[x/n,y/n,z/n],o=vivo.d,k=.3,d=o?o.map((v,i)=>v+(a[i]-v)*k):a;vivo.d=d;vivo.hay=true;const t=performance.now();vivo.hist.push([t,a]);while(vivo.hist[0][0]<t-450)vivo.hist.shift();if(pant==='viv')pide()};
+let pend=false;function pide(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;pintaVivo()})}}
+let oyeWeb=false;async function sensores(){vivo.hay=false;vivo.d=null;vivo.hist=[];if(app||oyeWeb)return;
+  try{if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission();else{const p=await Promise.race([window.claude?.use?.('permissions'),new Promise(r=>setTimeout(r,2000))]);await p?.request?.(['camera','motion'])}}catch(e){}
+  oyeWeb=true;addEventListener('deviceorientation',e=>{if(e.beta==null)return;const r=Math.PI/180,a=(e.alpha||0)*r,b=e.beta*r,c=e.gamma*r;kikoDir(-(Math.cos(a)*Math.sin(c)+Math.sin(a)*Math.sin(b)*Math.cos(c)),-(Math.sin(a)*Math.sin(c)-Math.cos(a)*Math.sin(b)*Math.cos(c)),-Math.cos(b)*Math.cos(c))})}
+const EA=.011; /* ~0,6°: error típico de la inclinación del teléfono */
+function suelo(d){const n=Math.hypot(...d),z=d[2]/n;if(z>-.045)return null;const k=vivo.h/-z,p=[d[0]/n*k,d[1]/n*k],D=Math.hypot(...p);return{p,D,e:Math.hypot((vivo.h**2+D*D)/vivo.h*EA,D*.02/vivo.h)}}
+function altura(b,d){const t=d[2]/Math.hypot(d[0],d[1]);if(!(t<8))return null;const H=vivo.h+b.D*t;return H<=0?null:{v:H,e:Math.hypot(t*b.e,b.D*(1+t*t)*EA,.02)}}
+function lee(d){const P=vivo.puntos;if(!d)return null;
+  if(vivo.modo==='dist'){const s=suelo(d);return s&&{v:s.D,e:s.e,s}}
+  if(vivo.modo==='ancho'){const s=suelo(d);if(!s)return null;if(!P.length)return{s};const a=P[0],dx=s.p[0]-a.p[0],dy=s.p[1]-a.p[1],v=Math.hypot(dx,dy)||1e-6,pr=q=>Math.abs((q.p[0]*dx+q.p[1]*dy)/(q.D*v))*q.e;return{v,e:Math.hypot(pr(a),pr(s),.02),s}}
+  if(!P.length){const s=suelo(d);return s&&{s}} const h=altura(P[0],d);return h&&{...h,s:P[0]}}
+function marca(){ if(vivo.fijo){vivo.fijo=null;vivo.puntos=[];pintaVivo();return}
+  /* se usa la puntería de justo antes del toque, porque al tocar el teléfono se mueve */
+  const t=performance.now(),q=vivo.hist.filter(h=>h[0]<t-90&&h[0]>t-380),u=q.length?q:vivo.hist;if(!u.length)return;
+  const d=[0,1,2].map(i=>u.reduce((s,h)=>s+h[1][i],0)/u.length),r=lee(d);if(!r)return;
+  if(vivo.modo!=='dist'&&!vivo.puntos.length)vivo.puntos.push(r.s);else vivo.fijo=r;
+  if(app&&app.vibra)app.vibra();pintaVivo()}
+$('bMarcar').onclick=marca;
+document.querySelectorAll('#modos button').forEach(b=>b.onclick=()=>{vivo.modo=b.dataset.m;vivo.puntos=[];vivo.fijo=null;pintaVivo()});
+function subeH(n){vivo.h=Math.min(12,Math.max(.2,Math.round((vivo.h+n)*100)/100));vivo.puntos=[];vivo.fijo=null;mem.set('h',vivo.h);pintaVivo()}
+for(const[i,n]of[['hMenos',-.01],['hMas',.01]]){let t;const b=$(i),para=()=>clearInterval(t);b.onpointerdown=()=>{subeH(n);clearInterval(t);const t0=Date.now();t=setInterval(()=>{if(Date.now()-t0>450)subeH(n)},60)};b.onpointerup=b.onpointerleave=b.onpointercancel=para}
+function pintaVivo(){const m=vivo.modo,P=vivo.puntos,r=vivo.fijo||lee(vivo.d);
+  document.querySelectorAll('#modos button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('hTxt').textContent=fM(vivo.h);
+  $('num').textContent=r&&r.v!=null&&r.v<100?fM(r.v):'— m';
+  $('mas').textContent=r&&r.v!=null&&r.v<100?(r.e<1?'± '+Math.max(1,Math.round(r.e*100))+' cm':'± '+coma(r.e,1)+' m'):'';
+  $('vivAv').textContent=!vivo.hay?(app?'Esperando el sensor de inclinación…':'Aquí no llega el sensor de inclinación.'):vivo.fijo?'Medida fijada.':!r?(m==='alto'&&P.length?'Apunta a la punta de arriba.':'Apunta más abajo, al suelo.'):m==='dist'?'Apunta al punto del suelo hasta donde quieres medir.':m==='ancho'?(P.length?'Sin moverte del sitio, gira y apunta al otro extremo.':'Apunta al suelo, donde empieza lo que mides.'):(P.length?'Sin moverte del sitio, sube hasta la punta de arriba.':'Apunta a la base, donde toca el suelo.');
+  $('bMarcar').textContent=vivo.fijo?'Medir otra vez':m==='dist'?'Fijar':m==='ancho'?(P.length?'Marcar final':'Marcar inicio'):(P.length?'Marcar arriba':'Marcar base');
+  $('bMarcar').disabled=!vivo.fijo&&!r; dibujo(m,P,r)}
+function dibujo(m,P,r){const Y='#ffd21c',t=(x,y,s,a='middle')=>`<text x="${x}" y="${y}" fill="#fff" font-size="15" font-weight="600" text-anchor="${a}">${s}</text>`,L=(d,c='#fff',w=2.5,k='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${k}/>`;let s='';
+  if(m!=='ancho'){const b=P[0]||(r&&r.s),yo=L('M36 90l-7 0M36 90l7 0')+`<circle cx="36" cy="38" r="6" fill="none" stroke="#fff" stroke-width="2.5"/>`+L('M36 44v24l-6 20M36 68l6 20M36 50l14-3')+`<rect x="50" y="40" width="5" height="11" fill="#fff"/>`;s+=L('M10 90H310','#8b877a')+yo;
+    if(b){s+=L('M56 46L250 90',Y,2,'stroke-dasharray="5 6"')+L('M53 97H250M53 93v8M250 93v8',m==='dist'?Y:'#8b877a')+t(152,86,fM(b.D));
+      if(m==='alto'){const on=P.length&&r&&r.v!=null;s+=L('M250 90V14',on?Y:'#8b877a',5);if(on)s+=L('M56 46L250 14',Y,2,'stroke-dasharray="5 6"')+t(260,56,fM(r.v),'start')}
+      else s+=`<circle cx="250" cy="90" r="5" fill="${Y}"/>`}}
+  else{const a=P[0],c=r&&r.s;s+=`<circle cx="160" cy="92" r="7" fill="#fff"/>`+t(174,98,'Tú','start');
+    if(a||c){s+=L('M160 92L60 22',Y,2,'stroke-dasharray="5 6"')+`<circle cx="60" cy="22" r="5" fill="${Y}"/>`+t(92,66,fM((a||c).D),'end')}
+    if(a&&c)s+=L('M160 92L260 22',Y,2,'stroke-dasharray="5 6"')+`<circle cx="260" cy="22" r="5" fill="${Y}"/>`+t(228,66,fM(c.D),'start')+L('M60 22H260',Y,4)+t(160,16,r.v!=null?fM(r.v):'')}
+  $('dib').innerHTML=s}
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.fonts?.ready.then(()=>{if(pant==='fot')pinta()});
+</script></body></html>
